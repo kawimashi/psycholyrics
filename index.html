@@ -80,6 +80,15 @@
     .btn-primary { background: var(--text); color: var(--bg); border: none; padding: 9px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
     .status-msg { font-size: 0.85rem; color: var(--green); }
+        .catalog-view { max-width: 1060px; margin: 0 auto; padding: 32px 20px 60px; }
+    .section-heading { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .releases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-bottom: 42px; }
+    .release-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; transition: 0.15s; }
+    .release-card:hover { background: var(--surface-hover); border-color: #3f3f4a; transform: translateY(-2px); }
+    .release-cover { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; margin-bottom: 12px; display: block; background: #18181b; }
+    .back-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 6px; }
+    .back-btn:hover { background: var(--surface-hover); }
+    .song-cover-mini { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -87,10 +96,28 @@
   <div class="logo"><span>psycholyrics</span><span class="badge">psychocomp archive</span></div>
   <button id="adminToggleBtn" class="admin-btn">🔒 Admin</button>
 </header>
-<div class="container">
+<div id="catalogView" class="catalog-view">
+  <div class="section-heading"><span>Альбомы / EP</span></div>
+  <div class="releases-grid">
+    <div class="release-card" onclick="openEP()">
+      <img src="cover.jpg" alt="afterDEAD." class="release-cover" />
+      <div class="album-title">afterDEAD.</div>
+      <div class="artist-name">@aposound! • EP • 2026</div>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <span>Синглы</span>
+    <button id="addSingleBtn" class="admin-btn" style="display:none; padding: 4px 10px; font-size: 0.78rem;">+ Добавить сингл</button>
+  </div>
+  <div id="singlesGrid" class="releases-grid"></div>
+</div>
+
+<div id="epView" class="container" style="display:none;">
   <aside class="sidebar">
+    <button class="back-btn" onclick="showCatalog()">← Назад к каталогу</button>
     <div class="album-card">
-      <div class="cover-box"><div class="traffic-light"><div class="light r"></div><div class="light g"></div><div class="light y"></div></div></div>
+      <img src="cover.jpg" alt="afterDEAD." class="release-cover" />
       <div class="album-title">afterDEAD.</div>
       <div class="artist-name">@aposound! • EP • 2026</div>
       <div class="credits">Collective: <strong>psychocomp</strong><br>Prod: kawimashi!, youthrotten!</div>
@@ -102,7 +129,10 @@
   </aside>
   <main class="main-panel">
     <div class="song-header">
-      <div><h1 id="currentTitle">Загрузка...</h1><div class="song-meta" id="currentMeta">@aposound!</div></div>
+      <div style="display:flex; gap:14px; align-items:center;">
+        <img src="cover.jpg" alt="cover" class="song-cover-mini" />
+        <div><h1 id="currentTitle">Загрузка...</h1><div class="song-meta" id="currentMeta">@aposound!</div></div>
+      </div>
       <button id="editLyricsBtn" class="admin-btn" style="display:none;">✏️ Редактировать текст</button>
     </div>
     <div class="player-bar">
@@ -116,6 +146,7 @@
       <div id="statusMsg" class="status-msg"></div>
     </div>
   </main>
+</div>
 </div>
 <script>
   const DB_URL = "https://psycholyrics-e3408-default-rtdb.firebaseio.com";
@@ -195,20 +226,88 @@
     renderTrackList();
   }
 
+    const catalogView = document.getElementById("catalogView");
+  const epView = document.getElementById("epView");
+  const singlesGrid = document.getElementById("singlesGrid");
+  const addSingleBtn = document.getElementById("addSingleBtn");
+  let singles = [];
+  let activeMode = "ep";
+
+  function showCatalog() {
+    epView.style.display = "none";
+    catalogView.style.display = "block";
+    renderSingles();
+  }
+
+  function openEP() {
+    activeMode = "ep";
+    catalogView.style.display = "none";
+    epView.style.display = "grid";
+    document.querySelector(".tracklist").style.display = "block";
+    selectTrack(currentTrackId);
+  }
+
+  function openSingle(id) {
+    activeMode = "single";
+    currentTrackId = id;
+    const s = singles.find(x => x.id === id);
+    if (!s) return;
+    catalogView.style.display = "none";
+    epView.style.display = "grid";
+    document.querySelector(".tracklist").style.display = "none";
+    currentTitle.textContent = s.title;
+    currentMeta.textContent = `@aposound! • ${s.prod || "prod. psychocomp"} • Сингл`;
+    lyricsView.innerHTML = formatLyrics(s.lyrics);
+    lyricsTextarea.value = s.lyrics || "";
+    editorBox.classList.remove("visible");
+    lyricsView.style.display = "block";
+  }
+
+  function renderSingles() {
+    if (!singles.length) {
+      singlesGrid.innerHTML = '<div class="empty-hint">Синглов пока нет...</div>';
+      return;
+    }
+    singlesGrid.innerHTML = "";
+    singles.forEach(s => {
+      const card = document.createElement("div");
+      card.className = "release-card";
+      card.innerHTML = `<img src="cover.jpg" class="release-cover" /><div class="album-title">${s.title}</div><div class="artist-name">@aposound! • ${s.prod || "prod. psychocomp"}</div>`;
+      card.onclick = () => openSingle(s.id);
+      singlesGrid.appendChild(card);
+    });
+  }
+
+  const origUpdateAdminUI = updateAdminUI;
+  updateAdminUI = function() {
+    origUpdateAdminUI();
+    addSingleBtn.style.display = isAdmin ? "inline-block" : "none";
+  };
+
   async function loadTracks() {
     try {
-      const res = await fetch(`${DB_URL}/tracks.json`);
-      const data = await res.json();
-      if (data && Array.isArray(data) && data.length > 0) {
-        tracks = data;
+      const [resT, resS] = await Promise.all([
+        fetch(`${DB_URL}/tracks.json`),
+        fetch(`${DB_URL}/singles.json`)
+      ]);
+      const dataT = await resT.json();
+      const dataS = await resS.json();
+      if (dataT && Array.isArray(dataT) && dataT.length > 0) {
+        tracks = dataT;
+        const g = tracks.find(t => t.id === "gucci999");
+        if (g && g.prod === "prod. kawimashi") {
+          g.prod = "prod. kawimashi!";
+          await saveTracksToDB();
+        }
       } else {
         tracks = DEFAULT_TRACKS;
         await saveTracksToDB();
       }
+      if (dataS && Array.isArray(dataS)) singles = dataS;
     } catch (e) {
       tracks = DEFAULT_TRACKS;
     }
-    selectTrack(currentTrackId);
+    showCatalog();
   }
 
   async function saveTracksToDB() {
@@ -218,6 +317,23 @@
       body: JSON.stringify(tracks)
     });
   }
+
+  async function saveSinglesToDB() {
+    await fetch(`${DB_URL}/singles.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(singles)
+    });
+  }
+
+  addSingleBtn.onclick = async () => {
+    const title = prompt("Название сингла:");
+    if (!title) return;
+    const prod = prompt("Продакшн (например, prod. kawimashi!):", "prod. kawimashi!");
+    singles.push({ id: "single_" + Date.now(), title: title.trim(), prod: (prod || "prod. psychocomp").trim(), lyrics: "" });
+    await saveSinglesToDB();
+    renderSingles();
+  };
 
   adminToggleBtn.onclick = () => {
     if (isAdmin) {
@@ -250,16 +366,18 @@
     lyricsView.style.display = "block";
   };
 
-  document.getElementById("saveLyricsBtn").onclick = async () => {
-    const track = tracks.find(t => t.id === currentTrackId);
-    if (!track) return;
-    track.lyrics = lyricsTextarea.value;
+    document.getElementById("saveLyricsBtn").onclick = async () => {
+    const list = activeMode === "single" ? singles : tracks;
+    const item = list.find(t => t.id === currentTrackId);
+    if (!item) return;
+    item.lyrics = lyricsTextarea.value;
     statusMsg.textContent = "Сохранение...";
-    await saveTracksToDB();
+    if (activeMode === "single") await saveSinglesToDB();
+    else await saveTracksToDB();
     statusMsg.textContent = "Сохранено в базу!";
     setTimeout(() => {
       editorBox.classList.remove("visible");
-      lyricsView.innerHTML = formatLyrics(track.lyrics);
+      lyricsView.innerHTML = formatLyrics(item.lyrics);
       lyricsView.style.display = "block";
     }, 500);
   };
