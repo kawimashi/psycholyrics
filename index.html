@@ -1,1 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>psycholyrics — @aposound! | afterDEAD.</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-hover: #1a1a20;
+      --border: #27272f;
+      --text: #f4f4f6;
+      --muted: #8e8e9a;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(9, 9, 11, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+    .logo { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.04em; display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: var(--surface); }
+    .admin-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: 0.15s; }
+    .admin-btn:hover { background: var(--surface-hover); border-color: #3f3f4a; }
+    .admin-btn.active { border-color: var(--green); color: var(--green); }
+    .container { max-width: 1060px; margin: 0 auto; padding: 28px 20px 60px; display: grid; grid-template-columns: 320px 1fr; gap: 28px; }
+    @media (max-width: 820px) { .container { grid-template-columns: 1fr; } }
+    .sidebar { display: flex; flex-direction: column; gap: 18px; }
+    .album-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .cover-box { width: 100%; aspect-ratio: 1 / 1; background: #f4f4f5; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .traffic-light { width: 54px; background: #18181b; border-radius: 12px; padding: 10px 8px; display: flex; flex-direction: column; gap: 10px; align-items: center; box-shadow: 0 10px 25px rgba(0,0,0,0.35); }
+    .light { width: 28px; height: 28px; border-radius: 50%; }
+    .light.r { background: #d4a5a5; box-shadow: 0 0 10px rgba(212,165,165,0.5); }
+    .light.g { background: #34d399; box-shadow: 0 0 14px rgba(52,211,153,0.8); }
+    .light.y { background: #fef08a; box-shadow: 0 0 10px rgba(254,240,138,0.5); }
+    .album-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .artist-name { color: var(--muted); font-size: 0.95rem; margin-top: 2px; }
+    .credits { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+    .tracklist { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .tracklist-header { padding: 12px 16px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .track-item { padding: 13px 16px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.15s; }
+    .track-item:last-child { border-bottom: none; }
+    .track-item:hover { background: var(--surface-hover); }
+    .track-item.active { background: #1e1e26; border-left: 3px solid var(--text); }
+    .track-num { color: var(--muted); font-size: 0.85rem; margin-right: 10px; }
+    .track-title { font-weight: 600; font-size: 0.95rem; }
+    .track-prod { font-size: 0.78rem; color: var(--muted); display: block; }
+    .main-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .song-header { border-bottom: 1px solid var(--border); padding-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+    .song-header h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; }
+    .song-meta { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .player-bar { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .file-label { background: var(--surface-hover); border: 1px solid var(--border); padding: 6px 12px; border-radius: 7px; font-size: 0.82rem; cursor: pointer; font-weight: 600; }
+    .file-label:hover { border-color: #52525b; }
+    audio { flex: 1; height: 34px; min-width: 200px; }
+    .lyrics-display { white-space: pre-wrap; font-size: 1.05rem; line-height: 1.85; color: #e4e4e7; min-height: 240px; }
+    .section-tag { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+    .empty-hint { color: var(--muted); font-style: italic; }
+    .editor-box { display: none; flex-direction: column; gap: 12px; }
+    .editor-box.visible { display: flex; }
+    textarea { width: 100%; min-height: 320px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: inherit; font-size: 1rem; line-height: 1.6; resize: vertical; }
+    textarea:focus { outline: none; border-color: #71717a; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-primary { background: var(--text); color: var(--bg); border: none; padding: 9px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .status-msg { font-size: 0.85rem; color: var(--green); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo"><span>psycholyrics</span><span class="badge">psychocomp archive</span></div>
+  <button id="adminToggleBtn" class="admin-btn">🔒 Admin</button>
+</header>
+<div class="container">
+  <aside class="sidebar">
+    <div class="album-card">
+      <div class="cover-box"><div class="traffic-light"><div class="light r"></div><div class="light g"></div><div class="light y"></div></div></div>
+      <div class="album-title">afterDEAD.</div>
+      <div class="artist-name">@aposound! • EP • 2026</div>
+      <div class="credits">Collective: <strong>psychocomp</strong><br>Prod: kawimashi!, youthrotten!</div>
+    </div>
+    <div class="tracklist">
+      <div class="tracklist-header"><span>Треклист EP</span><button id="addTrackBtn" class="admin-btn" style="display:none; padding: 3px 8px; font-size: 0.75rem;">+ Трек</button></div>
+      <div id="trackListContainer"></div>
+    </div>
+  </aside>
+  <main class="main-panel">
+    <div class="song-header">
+      <div><h1 id="currentTitle">Загрузка...</h1><div class="song-meta" id="currentMeta">@aposound!</div></div>
+      <button id="editLyricsBtn" class="admin-btn" style="display:none;">✏️ Редактировать текст</button>
+    </div>
+    <div class="player-bar">
+      <label class="file-label">🎵 Выбрать MP3 с устройства<input type="file" id="audioInput" accept="audio/*" style="display:none;"></label>
+      <audio id="audioPlayer" controls></audio>
+    </div>
+    <div id="lyricsView" class="lyrics-display"></div>
+    <div id="editorBox" class="editor-box">
+      <textarea id="lyricsTextarea" placeholder="Впиши текст трека (используй [Припев], [Куплет 1] и т.д.)..."></textarea>
+      <div class="btn-row"><button id="saveLyricsBtn" class="btn-primary">Сохранить в облако</button><button id="cancelEditBtn" class="btn-secondary">Отмена</button></div>
+      <div id="statusMsg" class="status-msg"></div>
+    </div>
+  </main>
+</div>
+<script>
+  const DB_URL = "https://psycholyrics-e3408-default-rtdb.firebaseio.com";
+  const ADMIN_PASS = "psychocomp";
+
+  const DEFAULT_TRACKS = [
+    { id: "gucci999", num: 1, title: "gucci999", prod: "prod. kawimashi", lyrics: "" },
+    { id: "pomoyka", num: 2, title: "помойка", prod: "prod. kawimashi!", lyrics: "" },
+    {
+      id: "bombtag",
+      num: 3,
+      title: "BOMBTAG!!!",
+      prod: "prod. psychocomp",
+      lyrics: "[Припев]\nЯ взорвал твою суку — bombtag (x4)\nЗастрелил твою суку — bombtag\n\n[Куплет 1]\nЯ не играю в игры, сука (воу!)\nНо могу с тобою поиграть в bombtag\nЯ пишу рэп как угодно, мне похуй на всех блядей (на всех блядей!)\nЯ катаюсь, я катаюсь на горочке для детей (для ребёнков)\nЯ хочу поиграть в футбол (поиграть в футбол)\n\n[Припев]\nЯ взорвал твою суку — bombtag (x4)\nЗастрелил твою суку — bombtag\n\n[Куплет 2]\nЧё ты скажешь, когда я поднимусь нахуй (оу)\nПоднимусь по ступенькам на второй этаж\nЧтобы доебаться до тебя (пошёл ты нахуй, сука)\nЯ столкну тебя в бассейн\nИ пы**ну с ножа в живот\nЧтобы ты поменьше открывал свой рот (У!)\n\n[Припев]\nЯ взорвал твою суку — bombtag (x4)\nЗастрелил твою суку — bombtag"
+    }
+  ];
+
+  let tracks = [];
+  let currentTrackId = "gucci999";
+  let isAdmin = localStorage.getItem("psycholyrics_admin") === "true";
+
+  const trackListContainer = document.getElementById("trackListContainer");
+  const currentTitle = document.getElementById("currentTitle");
+  const currentMeta = document.getElementById("currentMeta");
+  const lyricsView = document.getElementById("lyricsView");
+  const editorBox = document.getElementById("editorBox");
+  const lyricsTextarea = document.getElementById("lyricsTextarea");
+  const adminToggleBtn = document.getElementById("adminToggleBtn");
+  const editLyricsBtn = document.getElementById("editLyricsBtn");
+  const addTrackBtn = document.getElementById("addTrackBtn");
+  const statusMsg = document.getElementById("statusMsg");
+
+  function formatLyrics(text) {
+    if (!text || !text.trim()) return '<span class="empty-hint">Текст пока не добавлен...</span>';
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escaped.replace(/^(\[.*?\])/gm, '<span class="section-tag">$1</span>');
+  }
+
+  function updateAdminUI() {
+    if (isAdmin) {
+      adminToggleBtn.textContent = "🔓 Admin (Выйти)";
+      adminToggleBtn.classList.add("active");
+      editLyricsBtn.style.display = "inline-block";
+      addTrackBtn.style.display = "inline-block";
+    } else {
+      adminToggleBtn.textContent = "🔒 Admin";
+      adminToggleBtn.classList.remove("active");
+      editLyricsBtn.style.display = "none";
+      addTrackBtn.style.display = "none";
+      editorBox.classList.remove("visible");
+      lyricsView.style.display = "block";
+    }
+  }
+
+  function renderTrackList() {
+    trackListContainer.innerHTML = "";
+    tracks.forEach((t, idx) => {
+      const div = document.createElement("div");
+      div.className = "track-item" + (t.id === currentTrackId ? " active" : "");
+      div.innerHTML = `<div><span class="track-num">${idx + 1}.</span><span class="track-title">${t.title}</span><span class="track-prod">${t.prod || "prod. psychocomp"}</span></div>`;
+      div.onclick = () => selectTrack(t.id);
+      trackListContainer.appendChild(div);
+    });
+  }
+
+  function selectTrack(id) {
+    currentTrackId = id;
+    const track = tracks.find(t => t.id === id) || tracks[0];
+    if (!track) return;
+    currentTitle.textContent = track.title;
+    currentMeta.textContent = `@aposound! • ${track.prod || "prod. psychocomp"} • EP: afterDEAD.`;
+    lyricsView.innerHTML = formatLyrics(track.lyrics);
+    lyricsTextarea.value = track.lyrics || "";
+    editorBox.classList.remove("visible");
+    lyricsView.style.display = "block";
+    statusMsg.textContent = "";
+    renderTrackList();
+  }
+
+  async function loadTracks() {
+    try {
+      const res = await fetch(`${DB_URL}/tracks.json`);
+      const data = await res.json();
+      if (data && Array.isArray(data) && data.length > 0) {
+        tracks = data;
+      } else {
+        tracks = DEFAULT_TRACKS;
+        await saveTracksToDB();
+      }
+    } catch (e) {
+      tracks = DEFAULT_TRACKS;
+    }
+    selectTrack(currentTrackId);
+  }
+
+  async function saveTracksToDB() {
+    await fetch(`${DB_URL}/tracks.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(tracks)
+    });
+  }
+
+  adminToggleBtn.onclick = () => {
+    if (isAdmin) {
+      isAdmin = false;
+      localStorage.removeItem("psycholyrics_admin");
+      updateAdminUI();
+    } else {
+      const pass = prompt("Введи пароль администратора:");
+      if (pass === ADMIN_PASS) {
+        isAdmin = true;
+        localStorage.setItem("psycholyrics_admin", "true");
+        updateAdminUI();
+      } else if (pass !== null) {
+        alert("Неверный пароль");
+      }
+    }
+  };
+
+  editLyricsBtn.onclick = () => {
+    const track = tracks.find(t => t.id === currentTrackId);
+    if (!track) return;
+    lyricsTextarea.value = track.lyrics || "";
+    lyricsView.style.display = "none";
+    editorBox.classList.add("visible");
+    statusMsg.textContent = "";
+  };
+
+  cancelEditBtn.onclick = () => {
+    editorBox.classList.remove("visible");
+    lyricsView.style.display = "block";
+  };
+
+  document.getElementById("saveLyricsBtn").onclick = async () => {
+    const track = tracks.find(t => t.id === currentTrackId);
+    if (!track) return;
+    track.lyrics = lyricsTextarea.value;
+    statusMsg.textContent = "Сохранение...";
+    await saveTracksToDB();
+    statusMsg.textContent = "Сохранено в базу!";
+    setTimeout(() => {
+      editorBox.classList.remove("visible");
+      lyricsView.innerHTML = formatLyrics(track.lyrics);
+      lyricsView.style.display = "block";
+    }, 500);
+  };
+
+  addTrackBtn.onclick = async () => {
+    const title = prompt("Название нового трека:");
+    if (!title) return;
+    const prod = prompt("Продакшн (например, prod. kawimashi!):", "prod. kawimashi!");
+    const newTrack = { id: "track_" + Date.now(), num: tracks.length + 1, title: title.trim(), prod: (prod || "prod. psychocomp").trim(), lyrics: "" };
+    tracks.push(newTrack);
+    await saveTracksToDB();
+    selectTrack(newTrack.id);
+  };
+
+  document.getElementById("audioInput").onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const player = document.getElementById("audioPlayer");
+    player.src = URL.createObjectURL(file);
+    player.play();
+  };
+
+  updateAdminUI();
+  loadTracks();
+</script>
+</body>
+</html>
 
