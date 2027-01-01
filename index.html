@@ -337,7 +337,7 @@
   updateAdminUI();
   loadTracks();
 </script>
-  <script>
+<script>
 (function() {
   const epHeading = document.querySelector("#catalogView .section-heading");
   const epGrid = document.querySelector("#catalogView .releases-grid");
@@ -349,6 +349,22 @@
   addEpBtn.style.cssText = "display:none; padding: 4px 10px; font-size: 0.78rem;";
   addEpBtn.textContent = "+ Добавить альбом / EP";
   epHeading.appendChild(addEpBtn);
+
+  const albumCard = document.querySelector("#epView .album-card");
+  const delAlbumBtn = document.createElement("button");
+  delAlbumBtn.id = "delAlbumBtn";
+  delAlbumBtn.className = "admin-btn";
+  delAlbumBtn.style.cssText = "display:none; width:100%; margin-top:12px; color:#ef4444; border-color:#7f1d1d; font-size:0.8rem;";
+  delAlbumBtn.textContent = "🗑 Удалить этот альбом / EP";
+  albumCard.appendChild(delAlbumBtn);
+
+  const songHeader = document.querySelector(".song-header");
+  const delTrackBtn = document.createElement("button");
+  delTrackBtn.id = "delTrackBtn";
+  delTrackBtn.className = "admin-btn";
+  delTrackBtn.style.cssText = "display:none; color:#ef4444; border-color:#7f1d1d; font-size:0.8rem;";
+  delTrackBtn.textContent = "🗑 Удалить трек";
+  songHeader.appendChild(delTrackBtn);
 
   let customAlbums = [];
   let activeAlbumId = "afterdead";
@@ -370,12 +386,12 @@
     });
   }
 
-  function renderCustomAlbums() {
+    function renderCustomAlbums() {
     epGrid.querySelectorAll(".custom-ep-card").forEach(el => el.remove());
     customAlbums.forEach(alb => {
       const card = document.createElement("div");
       card.className = "release-card custom-ep-card";
-      card.innerHTML = `<img src="${alb.cover || 'cover.jpg'}" alt="${alb.title}" class="release-cover" /><div class="album-title">${alb.title}</div><div class="artist-name">@aposound! • ${alb.type || 'EP'} • ${alb.year || '2027'}</div>`;
+      card.innerHTML = `<img src="${alb.cover || 'cover.jpg'}" alt="${alb.title}" class="release-cover" /><div class="album-title">${alb.title}</div><div class="artist-name">${alb.artists || '@aposound!'} • ${alb.type || 'EP'} • ${alb.year || '2027'}</div>`;
       card.onclick = () => openCustomAlbum(alb.id);
       epGrid.appendChild(card);
     });
@@ -389,13 +405,16 @@
 
     document.querySelector("#epView .album-card img").src = alb.cover || "cover.jpg";
     document.querySelector("#epView .album-title").textContent = alb.title;
-    document.querySelector("#epView .artist-name").textContent = `@aposound! • ${alb.type || 'EP'} • ${alb.year || '2027'}`;
+    document.querySelector("#epView .artist-name").textContent = `${alb.artists || '@aposound!'} • ${alb.type || 'EP'} • ${alb.year || '2027'}`;
+    document.querySelector("#epView .credits").innerHTML = `Artists: <strong>${alb.artists || '@aposound!'}</strong><br>Producers: <strong>${alb.producers || 'psychocomp'}</strong>`;
     document.querySelector(".song-cover-mini").src = alb.cover || "cover.jpg";
 
     catalogView.style.display = "none";
     epView.style.display = "grid";
     triggerAnim(epView);
     document.querySelector(".tracklist").style.display = "block";
+    delAlbumBtn.style.display = isAdmin ? "block" : "none";
+    delTrackBtn.style.display = isAdmin ? "inline-block" : "none";
 
     renderCustomTracklist(alb);
     if (alb.tracks && alb.tracks.length > 0) {
@@ -403,7 +422,7 @@
     } else {
       currentTrackId = "";
       currentTitle.textContent = "Нет треков";
-      currentMeta.textContent = `@aposound! • ${alb.title}`;
+      currentMeta.textContent = `${alb.artists || '@aposound!'} • ${alb.title}`;
       lyricsView.innerHTML = '<span class="empty-hint">Нажми "+ Трек", чтобы добавить первый трек в этот релиз...</span>';
     }
   }
@@ -426,7 +445,7 @@
     if (!t) return;
     currentTrackId = trackId;
     currentTitle.textContent = t.title;
-    currentMeta.textContent = `@aposound! • ${t.prod || "prod. psychocomp"} • ${alb.title}`;
+    currentMeta.textContent = `${alb.artists || '@aposound!'} • ${t.prod || "prod. psychocomp"} • ${alb.title}`;
     lyricsView.innerHTML = formatLyrics(t.lyrics);
     triggerAnim(lyricsView);
     lyricsTextarea.value = t.lyrics || "";
@@ -434,21 +453,51 @@
     lyricsView.style.display = "block";
     renderCustomTracklist(alb);
   }
-
+  
   const origOpenEP = openEP;
   openEP = function() {
     activeAlbumId = "afterdead";
     document.querySelector("#epView .album-card img").src = "cover.jpg";
     document.querySelector("#epView .album-title").textContent = "afterDEAD.";
     document.querySelector("#epView .artist-name").textContent = "@aposound! • EP • 2027";
+    document.querySelector("#epView .credits").innerHTML = "Collective: <strong>psychocomp</strong><br>Prod: kawimashi!, youthrotten!";
     document.querySelector(".song-cover-mini").src = "cover.jpg";
+    delAlbumBtn.style.display = "none";
+    delTrackBtn.style.display = "none";
     origOpenEP();
   };
 
   const origOpenSingle = openSingle;
   openSingle = function(id) {
     document.querySelector(".song-cover-mini").src = "cover.jpg";
+    delAlbumBtn.style.display = "none";
+    delTrackBtn.style.display = isAdmin ? "inline-block" : "none";
     origOpenSingle(id);
+  };
+
+  delAlbumBtn.onclick = async () => {
+    if (activeMode !== "custom_album") return;
+    const alb = customAlbums.find(a => a.id === activeAlbumId);
+    if (!alb || !confirm(`Точно удалить релиз "${alb.title}" со всеми треками?`)) return;
+    customAlbums = customAlbums.filter(a => a.id !== activeAlbumId);
+    await saveCustomAlbums();
+    showCatalog();
+    renderCustomAlbums();
+  };
+
+  delTrackBtn.onclick = async () => {
+    if (activeMode === "custom_album") {
+      const alb = customAlbums.find(a => a.id === activeAlbumId);
+      if (!alb || !currentTrackId || !confirm("Удалить этот трек?")) return;
+      alb.tracks = (alb.tracks || []).filter(t => t.id !== currentTrackId);
+      await saveCustomAlbums();
+      openCustomAlbum(alb.id);
+    } else if (activeMode === "single") {
+      if (!confirm("Удалить этот сингл?")) return;
+      singles = singles.filter(s => s.id !== currentTrackId);
+      await saveSinglesToDB();
+      showCatalog();
+    }
   };
 
   const origAddTrackClick = addTrackBtn.onclick;
@@ -458,7 +507,7 @@
     if (!alb) return;
     const title = prompt("Название трека:");
     if (!title) return;
-    const prod = prompt("Продакшн:", "prod. kawimashi!");
+    const prod = prompt("Продакшн трека:", alb.producers ? `prod. ${alb.producers}` : "prod. kawimashi!");
     alb.tracks = alb.tracks || [];
     const newT = { id: "ctrack_" + Date.now(), title: title.trim(), prod: (prod || "prod. psychocomp").trim(), lyrics: "" };
     alb.tracks.push(newT);
@@ -499,11 +548,15 @@
     const title = prompt("Название нового альбома или EP:");
     if (!title) return;
     const type = prompt("Тип релиза (EP или Альбом):", "EP");
-    const cover = prompt("Имя файла обложки в репозитории GitHub (например, cover2.jpg):", "cover.jpg");
+    const artists = prompt("Артисты на релизе (например, @aposound! или @aposound!, feat. ...):", "@aposound!");
+    const producers = prompt("Продюсеры альбома (например, kawimashi!, youthrotten!):", "kawimashi!, youthrotten!");
+    const cover = prompt("Имя файла обложки на GitHub (например, cover.jpg):", "cover.jpg");
     customAlbums.push({
       id: "alb_" + Date.now(),
       title: title.trim(),
       type: (type || "EP").trim(),
+      artists: (artists || "@aposound!").trim(),
+      producers: (producers || "psychocomp").trim(),
       cover: (cover || "cover.jpg").trim(),
       year: "2027",
       tracks: []
@@ -516,6 +569,8 @@
   updateAdminUI = function() {
     origUpdate();
     addEpBtn.style.display = isAdmin ? "inline-block" : "none";
+    delAlbumBtn.style.display = (isAdmin && activeMode === "custom_album") ? "block" : "none";
+    delTrackBtn.style.display = (isAdmin && activeMode !== "ep") ? "inline-block" : "none";
   };
 
   updateAdminUI();
