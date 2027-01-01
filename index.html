@@ -337,5 +337,190 @@
   updateAdminUI();
   loadTracks();
 </script>
+  <script>
+(function() {
+  const epHeading = document.querySelector("#catalogView .section-heading");
+  const epGrid = document.querySelector("#catalogView .releases-grid");
+  if (!epHeading || !epGrid) return;
+
+  const addEpBtn = document.createElement("button");
+  addEpBtn.id = "addEpBtn";
+  addEpBtn.className = "admin-btn";
+  addEpBtn.style.cssText = "display:none; padding: 4px 10px; font-size: 0.78rem;";
+  addEpBtn.textContent = "+ Добавить альбом / EP";
+  epHeading.appendChild(addEpBtn);
+
+  let customAlbums = [];
+  let activeAlbumId = "afterdead";
+
+  async function loadCustomAlbums() {
+    try {
+      const res = await fetch(`${DB_URL}/albums.json`);
+      const data = await res.json();
+      if (Array.isArray(data)) customAlbums = data;
+      renderCustomAlbums();
+    } catch (e) {}
+  }
+
+  async function saveCustomAlbums() {
+    await fetch(`${DB_URL}/albums.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(customAlbums)
+    });
+  }
+
+  function renderCustomAlbums() {
+    epGrid.querySelectorAll(".custom-ep-card").forEach(el => el.remove());
+    customAlbums.forEach(alb => {
+      const card = document.createElement("div");
+      card.className = "release-card custom-ep-card";
+      card.innerHTML = `<img src="${alb.cover || 'cover.jpg'}" alt="${alb.title}" class="release-cover" /><div class="album-title">${alb.title}</div><div class="artist-name">@aposound! • ${alb.type || 'EP'} • ${alb.year || '2027'}</div>`;
+      card.onclick = () => openCustomAlbum(alb.id);
+      epGrid.appendChild(card);
+    });
+  }
+
+  function openCustomAlbum(albId) {
+    const alb = customAlbums.find(a => a.id === albId);
+    if (!alb) return;
+    activeAlbumId = albId;
+    activeMode = "custom_album";
+
+    document.querySelector("#epView .album-card img").src = alb.cover || "cover.jpg";
+    document.querySelector("#epView .album-title").textContent = alb.title;
+    document.querySelector("#epView .artist-name").textContent = `@aposound! • ${alb.type || 'EP'} • ${alb.year || '2027'}`;
+    document.querySelector(".song-cover-mini").src = alb.cover || "cover.jpg";
+
+    catalogView.style.display = "none";
+    epView.style.display = "grid";
+    triggerAnim(epView);
+    document.querySelector(".tracklist").style.display = "block";
+
+    renderCustomTracklist(alb);
+    if (alb.tracks && alb.tracks.length > 0) {
+      selectCustomTrack(alb.id, alb.tracks[0].id);
+    } else {
+      currentTrackId = "";
+      currentTitle.textContent = "Нет треков";
+      currentMeta.textContent = `@aposound! • ${alb.title}`;
+      lyricsView.innerHTML = '<span class="empty-hint">Нажми "+ Трек", чтобы добавить первый трек в этот релиз...</span>';
+    }
+  }
+
+  function renderCustomTracklist(alb) {
+    trackListContainer.innerHTML = "";
+    (alb.tracks || []).forEach((t, idx) => {
+      const div = document.createElement("div");
+      div.className = "track-item" + (t.id === currentTrackId ? " active" : "");
+      div.innerHTML = `<div><span class="track-num">${idx + 1}.</span><span class="track-title">${t.title}</span><span class="track-prod">${t.prod || "prod. psychocomp"}</span></div>`;
+      div.onclick = () => selectCustomTrack(alb.id, t.id);
+      trackListContainer.appendChild(div);
+    });
+  }
+
+  function selectCustomTrack(albId, trackId) {
+    const alb = customAlbums.find(a => a.id === albId);
+    if (!alb) return;
+    const t = (alb.tracks || []).find(x => x.id === trackId);
+    if (!t) return;
+    currentTrackId = trackId;
+    currentTitle.textContent = t.title;
+    currentMeta.textContent = `@aposound! • ${t.prod || "prod. psychocomp"} • ${alb.title}`;
+    lyricsView.innerHTML = formatLyrics(t.lyrics);
+    triggerAnim(lyricsView);
+    lyricsTextarea.value = t.lyrics || "";
+    editorBox.classList.remove("visible");
+    lyricsView.style.display = "block";
+    renderCustomTracklist(alb);
+  }
+
+  const origOpenEP = openEP;
+  openEP = function() {
+    activeAlbumId = "afterdead";
+    document.querySelector("#epView .album-card img").src = "cover.jpg";
+    document.querySelector("#epView .album-title").textContent = "afterDEAD.";
+    document.querySelector("#epView .artist-name").textContent = "@aposound! • EP • 2027";
+    document.querySelector(".song-cover-mini").src = "cover.jpg";
+    origOpenEP();
+  };
+
+  const origOpenSingle = openSingle;
+  openSingle = function(id) {
+    document.querySelector(".song-cover-mini").src = "cover.jpg";
+    origOpenSingle(id);
+  };
+
+  const origAddTrackClick = addTrackBtn.onclick;
+  addTrackBtn.onclick = async () => {
+    if (activeMode !== "custom_album") return origAddTrackClick();
+    const alb = customAlbums.find(a => a.id === activeAlbumId);
+    if (!alb) return;
+    const title = prompt("Название трека:");
+    if (!title) return;
+    const prod = prompt("Продакшн:", "prod. kawimashi!");
+    alb.tracks = alb.tracks || [];
+    const newT = { id: "ctrack_" + Date.now(), title: title.trim(), prod: (prod || "prod. psychocomp").trim(), lyrics: "" };
+    alb.tracks.push(newT);
+    await saveCustomAlbums();
+    selectCustomTrack(alb.id, newT.id);
+  };
+
+  const origEditClick = editLyricsBtn.onclick;
+  editLyricsBtn.onclick = () => {
+    if (activeMode !== "custom_album") return origEditClick();
+    const alb = customAlbums.find(a => a.id === activeAlbumId);
+    const t = alb && (alb.tracks || []).find(x => x.id === currentTrackId);
+    if (!t) return;
+    lyricsTextarea.value = t.lyrics || "";
+    lyricsView.style.display = "none";
+    editorBox.classList.add("visible");
+    statusMsg.textContent = "";
+  };
+
+  const origSaveClick = document.getElementById("saveLyricsBtn").onclick;
+  document.getElementById("saveLyricsBtn").onclick = async () => {
+    if (activeMode !== "custom_album") return origSaveClick();
+    const alb = customAlbums.find(a => a.id === activeAlbumId);
+    const t = alb && (alb.tracks || []).find(x => x.id === currentTrackId);
+    if (!t) return;
+    t.lyrics = lyricsTextarea.value;
+    statusMsg.textContent = "Сохранение...";
+    await saveCustomAlbums();
+    statusMsg.textContent = "Сохранено в базу!";
+    setTimeout(() => {
+      editorBox.classList.remove("visible");
+      lyricsView.innerHTML = formatLyrics(t.lyrics);
+      lyricsView.style.display = "block";
+    }, 400);
+  };
+
+  addEpBtn.onclick = async () => {
+    const title = prompt("Название нового альбома или EP:");
+    if (!title) return;
+    const type = prompt("Тип релиза (EP или Альбом):", "EP");
+    const cover = prompt("Имя файла обложки в репозитории GitHub (например, cover2.jpg):", "cover.jpg");
+    customAlbums.push({
+      id: "alb_" + Date.now(),
+      title: title.trim(),
+      type: (type || "EP").trim(),
+      cover: (cover || "cover.jpg").trim(),
+      year: "2027",
+      tracks: []
+    });
+    await saveCustomAlbums();
+    renderCustomAlbums();
+  };
+
+  const origUpdate = updateAdminUI;
+  updateAdminUI = function() {
+    origUpdate();
+    addEpBtn.style.display = isAdmin ? "inline-block" : "none";
+  };
+
+  updateAdminUI();
+  loadCustomAlbums();
+})();
+</script>
 </body>
 </html>
