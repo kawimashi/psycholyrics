@@ -201,12 +201,25 @@
     }
   }
 
+    async function moveTrack(idx, dir, e) {
+    e.stopPropagation();
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= tracks.length) return;
+    [tracks[idx], tracks[newIdx]] = [tracks[newIdx], tracks[idx]];
+    await saveTracksToDB();
+    renderTrackList();
+  }
+
   function renderTrackList() {
     trackListContainer.innerHTML = "";
     tracks.forEach((t, idx) => {
       const div = document.createElement("div");
       div.className = "track-item" + (t.id === currentTrackId ? " active" : "");
-      div.innerHTML = `<div><span class="track-num">${idx + 1}.</span><span class="track-title">${t.title}</span><span class="track-prod">${t.prod || "prod. psychocomp"}</span></div>`;
+      const arrows = isAdmin ? `<div style="display:flex; gap:4px;">
+        <button class="admin-btn" style="padding:2px 7px; font-size:0.75rem;" onclick="moveTrack(${idx}, -1, event)">↑</button>
+        <button class="admin-btn" style="padding:2px 7px; font-size:0.75rem;" onclick="moveTrack(${idx}, 1, event)">↓</button>
+      </div>` : "";
+      div.innerHTML = `<div><span class="track-num">${idx + 1}.</span><span class="track-title">${t.title}</span><span class="track-prod">${t.prod || "prod. psychocomp"}</span></div>${arrows}`;
       div.onclick = () => selectTrack(t.id);
       trackListContainer.appendChild(div);
     });
