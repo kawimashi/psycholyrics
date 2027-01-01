@@ -283,7 +283,69 @@
     origUpdateAdminUI();
     addSingleBtn.style.display = isAdmin ? "inline-block" : "none";
   };
+  const catalogView = document.getElementById("catalogView");
+  const epView = document.getElementById("epView");
+  const singlesGrid = document.getElementById("singlesGrid");
+  const addSingleBtn = document.getElementById("addSingleBtn");
+  let singles = [];
+  let activeMode = "ep";
 
+  function triggerAnim(el) {
+    if (!el) return;
+    el.classList.remove("animate-in");
+    void el.offsetWidth;
+    el.classList.add("animate-in");
+  }
+
+  function showCatalog() {
+    epView.style.display = "none";
+    catalogView.style.display = "block";
+    triggerAnim(catalogView);
+    renderSingles();
+  }
+
+  function openEP() {
+    activeMode = "ep";
+    catalogView.style.display = "none";
+    epView.style.display = "grid";
+    triggerAnim(epView);
+    document.querySelector(".tracklist").style.display = "block";
+    selectTrack(currentTrackId);
+  }
+
+  function openSingle(id) {
+    activeMode = "single";
+    currentTrackId = id;
+    const s = singles.find(x => x.id === id);
+    if (!s) return;
+    catalogView.style.display = "none";
+    epView.style.display = "grid";
+    triggerAnim(epView);
+    document.querySelector(".tracklist").style.display = "none";
+    currentTitle.textContent = s.title;
+    currentMeta.textContent = `@aposound! • ${s.prod || "prod. psychocomp"} • Сингл`;
+    lyricsView.innerHTML = formatLyrics(s.lyrics);
+    triggerAnim(lyricsView);
+    lyricsTextarea.value = s.lyrics || "";
+    editorBox.classList.remove("visible");
+    lyricsView.style.display = "block";
+  }
+
+  function renderSingles() {
+    if (!singles.length) {
+      singlesGrid.innerHTML = '<div class="empty-hint">Синглов пока нет...</div>';
+      return;
+    }
+    singlesGrid.innerHTML = "";
+    singles.forEach(s => {
+      const card = document.createElement("div");
+      card.className = "release-card";
+      card.innerHTML = `<img src="cover.jpg" class="release-cover" /><div class="album-title">${s.title}</div><div class="artist-name">@aposound! • ${s.prod || "prod. psychocomp"}</div>`;
+      card.onclick = () => openSingle(s.id);
+      singlesGrid.appendChild(card);
+    });
+  }
+  
   async function loadTracks() {
     try {
       const [resT, resS] = await Promise.all([
