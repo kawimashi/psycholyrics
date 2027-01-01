@@ -577,5 +577,72 @@
   loadCustomAlbums();
 })();
 </script>
+  <script>
+(function() {
+  const playerBar = document.querySelector(".player-bar");
+  const audioPlayer = document.getElementById("audioPlayer");
+  if (!playerBar || !audioPlayer) return;
+
+  const bindBtn = document.createElement("button");
+  bindBtn.id = "bindAudioBtn";
+  bindBtn.className = "admin-btn";
+  bindBtn.style.cssText = "display:none; padding:6px 12px; font-size:0.82rem;";
+  bindBtn.textContent = "🔗 Привязать MP3 для всех";
+  playerBar.insertBefore(bindBtn, audioPlayer);
+
+  function getCurrentObj() {
+    if (activeMode === "single") return singles.find(x => x.id === currentTrackId);
+    if (activeMode === "custom_album") {
+      const alb = customAlbums.find(a => a.id === activeAlbumId);
+      return alb && (alb.tracks || []).find(x => x.id === currentTrackId);
+    }
+    return tracks.find(x => x.id === currentTrackId);
+  }
+
+  function applyTrackAudio() {
+    const item = getCurrentObj();
+    audioPlayer.pause();
+    if (item && item.audioUrl) {
+      audioPlayer.src = item.audioUrl;
+    } else {
+      audioPlayer.removeAttribute("src");
+      audioPlayer.load();
+    }
+  }
+
+  bindBtn.onclick = async () => {
+    const item = getCurrentObj();
+    if (!item) return;
+    const url = prompt("Впиши имя MP3-файла, загруженного на GitHub (например, gucci999.mp3), или прямую ссылку на аудио:", item.audioUrl || "");
+    if (url === null) return;
+    item.audioUrl = url.trim();
+    if (activeMode === "single") await saveSinglesToDB();
+    else if (activeMode === "custom_album") await saveCustomAlbums();
+    else await saveTracksToDB();
+    applyTrackAudio();
+    alert(item.audioUrl ? "Аудио привязано! Теперь трек могут слушать все посетители." : "Привязка аудио очищена.");
+  };
+
+  const prevSelect = selectTrack;
+  selectTrack = function(id) { prevSelect(id); applyTrackAudio(); };
+
+  const prevOpenSingle = openSingle;
+  openSingle = function(id) { prevOpenSingle(id); applyTrackAudio(); };
+
+  if (typeof selectCustomTrack === "function") {
+    const prevCustomSelect = selectCustomTrack;
+    selectCustomTrack = function(aId, tId) { prevCustomSelect(aId, tId); applyTrackAudio(); };
+  }
+
+  const prevAdm = updateAdminUI;
+  updateAdminUI = function() {
+    prevAdm();
+    bindBtn.style.display = isAdmin ? "inline-block" : "none";
+  };
+
+  updateAdminUI();
+  setTimeout(applyTrackAudio, 600);
+})();
+</script>
 </body>
 </html>
