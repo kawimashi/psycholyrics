@@ -89,6 +89,23 @@
     .back-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 6px; }
     .back-btn:hover { background: var(--surface-hover); }
     .song-cover-mini { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+        @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .release-card, .track-item, .admin-btn, .back-btn, .btn-primary, .btn-secondary, .file-label {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .release-card:active, .track-item:active, .admin-btn:active, .back-btn:active {
+      transform: scale(0.97);
+    }
+    .editor-box.visible {
+      display: flex;
+      animation: fadeSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body>
@@ -245,36 +262,6 @@
   const addSingleBtn = document.getElementById("addSingleBtn");
   let singles = [];
   let activeMode = "ep";
-
-  function showCatalog() {
-    epView.style.display = "none";
-    catalogView.style.display = "block";
-    renderSingles();
-  }
-
-  function openEP() {
-    activeMode = "ep";
-    catalogView.style.display = "none";
-    epView.style.display = "grid";
-    document.querySelector(".tracklist").style.display = "block";
-    selectTrack(currentTrackId);
-  }
-
-  function openSingle(id) {
-    activeMode = "single";
-    currentTrackId = id;
-    const s = singles.find(x => x.id === id);
-    if (!s) return;
-    catalogView.style.display = "none";
-    epView.style.display = "grid";
-    document.querySelector(".tracklist").style.display = "none";
-    currentTitle.textContent = s.title;
-    currentMeta.textContent = `@aposound! • ${s.prod || "prod. psychocomp"} • Сингл`;
-    lyricsView.innerHTML = formatLyrics(s.lyrics);
-    lyricsTextarea.value = s.lyrics || "";
-    editorBox.classList.remove("visible");
-    lyricsView.style.display = "block";
-  }
 
   function renderSingles() {
     if (!singles.length) {
