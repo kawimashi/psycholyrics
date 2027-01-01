@@ -590,6 +590,15 @@
   loadExtras();
 })();
 </script>
+  <script>
+  const _origOpenEP = openEP;
+  openEP = async function() {
+    if (!tracks || !tracks.length) {
+      await loadTracks();
+    }
+    _origOpenEP();
+  };
+</script>
 </body>
 </html>
 
